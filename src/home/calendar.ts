@@ -25,7 +25,13 @@ let landed: string | null = null; // a day something was just added to: its cell
 let addKind: EntryKind = "deadline";
 let handlers: { redraw: () => void; openNote: (noteId: string, markerId?: string) => void } | null = null;
 
-const EXAMPLES = ["“Bio lab report next Thursday”", "“Chem midterm December 3rd at 2”", "“Study group every Wednesday at 7”", "“Pay rent on the 1st”", "“Problem set in 3 days”"];
+// What the voice button suggests saying, by account: things you'd put next to your notes, not chores.
+export const EXAMPLES: Record<"student" | "individual" | "teacher", string[]> = {
+  student: ["“Bio lab report next Thursday”", "“Chem midterm December 3rd at 2”", "“Study group every Wednesday at 7”", "“Problem set in 3 days”", "“Review lecture 6 tomorrow at 8”"],
+  individual: ["“Finish chapter 5 by Friday”", "“Review my Spanish notes every Monday at 8”", "“Outline the essay in 3 days”", "“Read the next lesson tomorrow at 7”", "“Reading notes due Sunday”"],
+  teacher: ["“Grade lab reports by Friday”", "“Unit 3 quiz next Tuesday”", "“Office hours every Wednesday at 3”", "“Send the unit 4 slides in 2 days”", "“Plan Monday's lesson tomorrow at 4”"],
+};
+const example = () => { const r = getRole(), list = EXAMPLES[r === "student" || r === "teacher" ? r : "individual"]; return list[new Date().getDate() % list.length]; };
 const fmtDay = (d: string, o: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric" }) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, o);
 const fmtTime = (t?: string | null) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: "numeric", minute: m ? "2-digit" : undefined }); };
 const KIND_LABEL: Record<string, string> = { deadline: "Deadline", exam: "Exam", event: "Event", study: "Study", note: "Note", reminder: "Reminder" };
@@ -98,7 +104,7 @@ function draw(sheet: HTMLElement) {
   const ph: Record<string, string> = { deadline: "What's due?", exam: "Which exam?", event: "What's happening?", study: "What will you study?" };
   sheet.innerHTML = `<header class="cshead"><div><span class="rskick">Calendar</span><h2 id="calH">${month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h2></div>
       <div class="csnav"><button class="calnav" data-cal="-1" aria-label="Previous month">‹</button><button class="calnav" data-cal="0">Today</button><button class="calnav" data-cal="1" aria-label="Next month">›</button>
-        ${canListen() ? `<button class="vbar" id="calVoice" aria-label="Say it: tap, then say what and when"><span class="vmic">${MIC}</span><span class="vtxt"><b>Say it</b><small>${EXAMPLES[new Date().getDate() % EXAMPLES.length]}</small></span></button>` : ""}
+        ${canListen() ? `<button class="vbar" id="calVoice" aria-label="Say it: tap, then say what and when"><span class="vmic">${MIC}</span><span class="vtxt"><b>Say it</b><small>${example()}</small></span></button>` : ""}
         <button class="rsclose" id="calClose" aria-label="Close the calendar (Esc)">×</button></div></header>
     <div id="calHeard"></div>
     <div class="cweek" aria-label="The next seven days">${strip}</div>

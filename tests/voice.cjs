@@ -42,6 +42,17 @@ for (const [said, want] of more) {
   const got = hear(said, courses, now);
   for (const k of Object.keys(want)) assert.equal(got[k], want[k], `${JSON.stringify(said)} → ${k}: ${JSON.stringify(got)}`);
 }
+// every phrase the voice button suggests (src/home/calendar.ts) must work when said, and none is a chore like rent
+const src = require("node:fs").readFileSync("src/home/calendar.ts", "utf8");
+const block = src.slice(src.indexOf("export const EXAMPLES"), src.indexOf("};", src.indexOf("export const EXAMPLES")));
+const suggested = [...block.matchAll(/“([^”]+)”/g)].map(x => x[1]);
+assert.ok(suggested.length >= 15, `found the suggestions (${suggested.length})`);
+for (const said of suggested) {
+  const got = hear(said.toLowerCase(), courses, now);
+  assert.ok(got.date, `suggested "${said}" gives a date: ${JSON.stringify(got)}`);
+  assert.ok(got.title && got.title.length > 2, `suggested "${said}" keeps a title: ${JSON.stringify(got)}`);
+  assert.ok(!/\b(rent|bill|groceries|laundry|dentist|doctor)\b/i.test(said), `"${said}" is about study or notes`);
+}
 // on a Friday, "next tuesday" is four days on, not eleven
 assert.equal(hear("quiz next tuesday", [], new Date(2026, 10, 20, 9)).date, "2026-11-24");
 console.log(`PASS: ${cases.length + more.length + 1} spoken dates, titles and courses read exactly (relative days, weekdays, "next", month names, ordinals, numeric dates, end of week/month, times, kinds, weekly repeats).`);
