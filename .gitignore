@@ -7,6 +7,7 @@ dist
 tests/shots
 dist-artifact
 dist-synctest
+dist-pilot
 
 # Generated OCR runtime; rebuilt from package-lock.json by predev/prebuild.
 public/ocr/*.js

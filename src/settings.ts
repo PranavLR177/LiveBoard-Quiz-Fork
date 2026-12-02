@@ -1,4 +1,5 @@
 import { aiHealth } from "./ai";
+import { PILOT } from "./pilot";
 import { blockedCount, course, exportAll, liveCourses, pendingCount, putCourse, putMeta, rekeyRefused, restoreBackup, state, wipeLocal } from "./store";
 import { createClass, currentUser, deleteAccountData, reuploadAfterErase, signIn, signOut, syncConfigured, verifyCode } from "./sync";
 import { MAX_BACKUP_BYTES, validateBackup } from "./backup";
@@ -33,8 +34,8 @@ export async function openSettings(section?: string, onChanged?: () => void) {
   const role: Role = getRole() || "student", school = role !== "individual"; // class sharing, exam dates and leaderboards are school things
   $("#sBody", panel)!.innerHTML = `
     <section id="account"><h3>Account</h3>
-      <p class="muted classroom-row">You're using LiveBoard ${{ individual: "for <b>yourself</b>: notes, notebooks and a calendar, with no class features.", student: `as a <b>student</b>. In class, <a class="classroom-link" id="studentDiscussion" href="${esc(classroomUrl("student"))}">join a live lesson</a> with your teacher's code.`, teacher: `as a <b>teacher</b>: <a class="classroom-link" id="teacherPresentation" href="${esc(classroomUrl("teacher"))}">Presentations</a> and live classes, plus <a class="classroom-link" href="#teacher">Worksheets</a> from your PDFs.` }[role]}</p>
-      <div class="seg roleseg" id="sRole" role="radiogroup" aria-label="Use LiveBoard as">${(["individual", "student", "teacher"] as const).map(r => `<button role="radio" data-to="${r}" aria-checked="${role === r}">${{ individual: "Just me", student: "Student", teacher: "Teacher" }[r]}</button>`).join("")}</div>
+      <p class="muted classroom-row">You're using LiveBoard ${PILOT ? (role === "individual" ? "for <b>yourself</b>." : "as a <b>student</b>.") : { individual: "for <b>yourself</b>: notes, notebooks and a calendar, with no class features.", student: `as a <b>student</b>. In class, <a class="classroom-link" id="studentDiscussion" href="${esc(classroomUrl("student"))}">join a live lesson</a> with your teacher's code.`, teacher: `as a <b>teacher</b>: <a class="classroom-link" id="teacherPresentation" href="${esc(classroomUrl("teacher"))}">Presentations</a> and live classes, plus <a class="classroom-link" href="#teacher">Worksheets</a> from your PDFs.` }[role]}</p>
+      <div class="seg roleseg" id="sRole" role="radiogroup" aria-label="Use LiveBoard as">${(PILOT ? ["individual", "student"] as const : ["individual", "student", "teacher"] as const).map(r => `<button role="radio" data-to="${r}" aria-checked="${role === r}">${{ individual: "Just me", student: "Student", teacher: "Teacher" }[r]}</button>`).join("")}</div>
       ${!syncConfigured() ? `<p class="muted">Notes are saved on this device only. Export a backup to move them.</p>`
         : user ? `<p>Signed in as <b>${esc(user.email)}</b>. Notes sync across your devices.${pendingCount() ? ` <span class="muted">${pendingCount()} change${pendingCount() === 1 ? "" : "s"} waiting to upload.</span>` : ""}</p>
           <div class="row"><button class="btn" id="sOut">Sign out</button><button class="btn" id="sOutRemove" title="Also delete this account's notes from this device once they're uploaded">Sign out and remove from this device</button></div>
@@ -54,12 +55,12 @@ export async function openSettings(section?: string, onChanged?: () => void) {
       <p class="${ai.ai ? "" : "muted"}">${ai.ai ? `Connected${ai.model ? ` · ${esc(ai.model)}` : ""}.` : "Not available. Math, formatting, links and reminders still work."}</p>
     </section>
     <section id="classes" class="${school ? "" : "noclass"}"><h3>${school ? "Courses and classes" : "Notebooks"}</h3>
-      <p class="muted">${school ? "Share a course as a class to get a class leaderboard. Anyone with the code can join." : "Each notebook has its own colour on the dial. Rename them here."}</p>
+      <p class="muted pilothide">${school ? "Share a course as a class to get a class leaderboard. Anyone with the code can join." : "Each notebook has its own colour on the dial. Rename them here."}</p>
       <div class="clist">${courses.map(c => `<div class="crow" data-id="${c.id}"><span class="dot" style="background:${c.color}"></span><input class="cname" value="${esc(c.name)}" maxlength="32" aria-label="${school ? "Course" : "Notebook"} name">
         <label class="exam" title="Exam date, used by “remind me before the exam”"><span>Exam</span><input type="date" class="cexam" value="${esc(c.examDate || "")}" aria-label="Exam date for ${esc(c.name)}"></label>
         ${c.classCode ? `<span class="code" title="Class code">${esc(c.classCode)}</span>` : `<button class="btn small" data-share="${c.id}" ${user ? "" : "disabled title='Sign in first'"}>Share as class</button>`}</div>`).join("")}</div>
-      ${school ? `<p class="row"><a class="btn" id="sJoin" href="#classes">Join a class with a code</a><span class="muted small">Your classes, and any live lesson, are under Classes.</span></p>` : ""}
-      ${user ? "" : `<p class="muted small">${syncConfigured() ? "Sign in to share a course as a class." : "Classes need an account."}</p>`}
+      ${school ? `<p class="row pilothide"><a class="btn" id="sJoin" href="#classes">Join a class with a code</a><span class="muted small">Your classes, and any live lesson, are under Classes.</span></p>` : ""}
+      ${user ? "" : `<p class="muted small pilothide">${syncConfigured() ? "Sign in to share a course as a class." : "Classes need an account."}</p>`}
     </section>
     <section><h3>Backup</h3>
       ${import.meta.env.VITE_ARTIFACT ? `<p class="muted small">This is a preview filled with sample notes. Backups download from the installed app.</p><button class="btn" id="sDemo">Remove sample notes</button>` : `<div class="row"><button class="btn" id="sExport">Download backup</button><label class="btn" for="sImport">Restore backup</label><input type="file" id="sImport" accept="application/json,.json" hidden></div>`}

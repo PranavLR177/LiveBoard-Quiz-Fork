@@ -1,6 +1,6 @@
 # Deploying LiveBoard
 
-A checklist for a private staging deploy, then a pilot with 10–20 students. Setup steps (accounts, keys) are in the README; this covers what to check before students rely on it, what to watch, and how to roll back.
+A checklist for a private staging deploy, then a pilot with 10–20 students. For a first round with friends and target users, `docs/pilot.md` is the short version, in order, using the pilot build (`LIVEBOARD_PILOT=1`). Setup steps (accounts, keys) are in the README; this covers what to check before students rely on it, what to watch, and how to roll back.
 
 ## Environments
 
