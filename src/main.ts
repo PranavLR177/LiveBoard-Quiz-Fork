@@ -15,6 +15,7 @@ import { renderTeacher } from "./teacher/workspace";
 import { mdToNoteHtml } from "./md";
 import { getRole, pickRole, roleFromAddress } from "./role";
 import { installDevSwitch } from "./devSwitch";
+import { applyPilot, PILOT } from "./pilot";
 import { classroomShowing, onClassroomLeave, openClassroom } from "./classroom/open";
 import { renderClasses } from "./home/classes";
 import { check as checkLive, startLiveNotices } from "./home/liveNotice";
@@ -27,6 +28,8 @@ let routeRevision = 0;
 async function route() {
   const revision = ++routeRevision;
   closeTeacher?.(); closeTeacher = null;
+  // the pilot has no class or teacher screens: their addresses go home
+  if (PILOT && (location.hash === "#teacher" || location.hash === "#classes")) { history.replaceState(null, "", location.pathname + location.search); }
   const teacher = location.hash === "#teacher";
   // #account: a link in from the classroom ("sign in"); it opens Settings over the home screen
   if (location.hash === "#account") { history.replaceState(null, "", location.pathname + location.search); showHome(); openSettings("account", refresh); return; }
@@ -219,9 +222,10 @@ async function takeClassNotes() {
 
 async function boot() {
   // Students get the notes app, teachers the presentations side; the choice is made once per device.
-  roleFromAddress();
-  installDevSwitch(); // development only: remove before launch (see src/devSwitch.ts)
+  applyPilot();
+  if (!PILOT) { roleFromAddress(); installDevSwitch(); } // the dev switch is for development only (see src/devSwitch.ts)
   let role = getRole();
+  if (PILOT && role === "teacher") role = null; // the pilot is for students and personal notes
   if (role) document.documentElement.dataset.role = role;
   else role = await pickRole();
   // In the app a teacher goes straight to the classroom page. The single-file preview carries both sides in one page,
@@ -245,7 +249,7 @@ async function boot() {
   onClassroomLeave(() => { void route(); refresh(); });
   $("#settingsBtn")!.onclick = () => openSettings(undefined, refresh);
   // a study session ends with a quiz, on the dial, of exactly what was marked during it
-  initSession({ openNote, exitTicket: ids => { queueRecall(ids, "Exit ticket"); if (location.hash.startsWith("#note-")) goHome(); } });
+  if (!PILOT) initSession({ openNote, exitTicket: ids => { queueRecall(ids, "Exit ticket"); if (location.hash.startsWith("#note-")) goHome(); } });
   const ss = $("#syncState")!; // the sync line opens Settings, where waiting or refused items are explained
   ss.setAttribute("role", "button"); ss.tabIndex = 0;
   ss.onclick = () => openSettings(undefined, refresh);
@@ -257,7 +261,7 @@ async function boot() {
   });
   addEventListener("hashchange", route);
   route();
-  startLiveNotices();
+  if (!PILOT) startLiveNotices();
   installUpdates();
   onChange(k => { if (k !== "meta") refresh(); });
   // class questions a student added during a live lesson arrive as notes: now, and whenever this tab is looked at again

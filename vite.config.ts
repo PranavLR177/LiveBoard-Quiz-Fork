@@ -5,7 +5,12 @@ const artifact = !!process.env.ARTIFACT; // single-file build for a claude.ai ar
 const artifactPage = process.env.ARTIFACT_PAGE || "index"; // "classroom" builds the teacher side's preview instead
 
 export default defineConfig({
-  define: { "import.meta.env.VITE_ARTIFACT": JSON.stringify(artifact ? "1" : "") },
+  define: {
+    "import.meta.env.VITE_ARTIFACT": JSON.stringify(artifact ? "1" : ""),
+    // pilot mode (src/pilot.ts): not secrets, but kept off the VITE_ prefix, which is only for the Supabase URL and anon key
+    __PILOT__: JSON.stringify(process.env.LIVEBOARD_PILOT === "1"),
+    __FEEDBACK_URL__: JSON.stringify(process.env.LIVEBOARD_FEEDBACK_URL || "")
+  },
   worker: { format: "es" },
   esbuild: { jsx: "automatic" },
   plugins: artifact ? [
