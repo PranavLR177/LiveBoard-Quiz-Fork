@@ -518,6 +518,12 @@ export async function submitQuiz(quizId: string, answers: { got: boolean; said: 
   if (error) throw new Error(error.message || "Couldn't send your quiz.");
   return data as { score: number; total: number };
 }
+/** Sends the Feedback form (send_feedback in supabase/schema.sql). Throws with a message to show when it can't. */
+export async function sendFeedback(answers: Record<string, string>, app: string): Promise<void> {
+  if (!sb || !session) throw new Error("Sign in to send feedback.");
+  const { error } = await sb.rpc("send_feedback", { p_answers: answers, p_app: app });
+  if (error) throw new Error(/sign in/i.test(error.message) ? "Sign in to send feedback." : error.message || "Couldn't send. Try again in a moment.");
+}
 /** The classes this account is in, with any live lesson running for each. Null when signed out or unreachable. */
 export async function myClasses(): Promise<MyClass[] | null> {
   if (!sb || !session) return null;

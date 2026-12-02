@@ -23,8 +23,11 @@ const shown = (p, sel) => p.$$eval(sel, els => els.some(e => { const r = e.getBo
     ok(labels.length === 2 && labels.some(l => /Just me/.test(l)) && labels.some(l => /Student/.test(l)) && !labels.some(l => /Teacher|Education/.test(l)), `the welcome asks only "just me or student" (${labels.join(" / ")}) ${tag}`);
     const stu = await p.$$eval(".welcome .wopt", os => os.findIndex(o => /Student/.test(o.textContent)));
     await p.click(`.welcome .wopt[data-i="${stu}"]`); await p.click(`.welcome .wopt[data-i="${stu}"]`);
-    await p.waitForSelector("#dial"); await p.waitForTimeout(1800);
+    await p.waitForSelector("#dial");
     ok(await p.evaluate(() => localStorage.getItem("liveboard-role")) === "student", `picking Student makes a student account ${tag}`);
+    await p.waitForSelector("#tourGo");
+    ok(true, `the marker tour starts after the welcome ${tag}`);
+    await p.click("#tourSkip"); await p.waitForSelector("#tour", { state: "detached" }); await p.waitForTimeout(600);
 
     // the core is there
     for (const [sel, what] of [["#dial", "the time dial"], [".hbtn[data-act='import']", "Import"], [".hbtn[data-act='blank']", "Blank page"], ["#settingsBtn", "Settings"]]) ok(await shown(p, sel), `${what} is there ${tag}`);
@@ -33,7 +36,10 @@ const shown = (p, sel) => p.$$eval(sel, els => els.some(e => { const r = e.getBo
     for (const [sel, what] of [["#focusBtn", "Focus"], ["#discussionJoin", "Classes"], [".lbchip", "the class leaderboard"], ["#calBtn, .calchip", "the calendar"], ["#rotunda", "the folder wheel"], ["#devSwitch", "the dev switch"], ["#presentationsLink", "Presentations"]])
       ok(!(await p.$(sel)) || !(await shown(p, sel)), `${what} is hidden ${tag}`);
     // feedback
-    ok(await shown(p, "#feedbackBtn") && (await p.getAttribute("#feedbackBtn", "href")) === "https://forms.gle/liveboard-test" && (await p.getAttribute("#feedbackBtn", "target")) === "_blank", `a Feedback button opens the form in a new tab ${tag}`);
+    ok(await shown(p, "#feedbackBtn"), `a Feedback button is in the header ${tag}`);
+    await p.click("#feedbackBtn"); await p.waitForSelector("#fbForm");
+    ok(/isn't connected to a server/.test(await p.textContent("#fbForm")) && (await p.getAttribute("#fbForm a", "href")) === "https://forms.gle/liveboard-test", `it opens the form, which falls back to the online form link when there's no server ${tag}`);
+    await p.click("#fbClose");
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `nothing runs off the side ${tag}`);
 
     // write a note, mark it, and the marker opens
