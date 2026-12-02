@@ -3,9 +3,9 @@
    backups. Everything else (Focus, the calendar and voice, classes and live lessons, the teacher side, the folder
    wheel, the map, the dev switch) is hidden, not removed.
 
-   Turned on at build time with LIVEBOARD_PILOT=1 (see vite.config.ts and docs/pilot.md). LIVEBOARD_FEEDBACK_URL adds a
-   Feedback button to the header. Adding ?full=1 to the address shows everything on that device (for you, not for
-   testers); ?full=0 hides it again. */
+   Turned on at build time with LIVEBOARD_PILOT=1 (see vite.config.ts and docs/pilot.md). Adding ?full=1 to the address shows everything on that device (for you, not for
+   testers); ?full=0 hides it again. The pilot also puts a Feedback button in the header, which opens the in-app form
+   (src/feedback.ts); LIVEBOARD_FEEDBACK_URL is only a fallback link for a copy that isn't connected to a server. */
 declare const __PILOT__: boolean;
 declare const __FEEDBACK_URL__: string;
 
@@ -22,14 +22,15 @@ const built = typeof __PILOT__ !== "undefined" && __PILOT__;
 export const PILOT: boolean = built && !fullHere();
 export const FEEDBACK_URL: string = typeof __FEEDBACK_URL__ !== "undefined" && /^(https:\/\/|mailto:)/.test(__FEEDBACK_URL__) ? __FEEDBACK_URL__ : "";
 
-/** Marks the page for the pilot's CSS and adds the Feedback button. Call before anything renders. */
-export function applyPilot() {
+/** Marks the page for the pilot's CSS and adds the Feedback button (`open` shows the form). Call before anything renders. */
+export function applyPilot(open: () => void) {
   if (!PILOT) return;
   document.documentElement.dataset.pilot = "";
-  if (FEEDBACK_URL && !document.getElementById("feedbackBtn")) {
-    const a = document.createElement("a");
-    a.id = "feedbackBtn"; a.className = "btn feedbackbtn"; a.href = FEEDBACK_URL; a.target = "_blank"; a.rel = "noopener";
-    a.textContent = "Feedback"; a.title = "Tell us what worked and what didn't";
-    document.querySelector(".top .searchbtn")?.before(a);
+  if (!document.getElementById("feedbackBtn")) {
+    const b = document.createElement("button");
+    b.id = "feedbackBtn"; b.className = "btn feedbackbtn"; b.type = "button";
+    b.textContent = "Feedback"; b.title = "Tell us what worked and what didn't";
+    b.onclick = open;
+    document.querySelector(".top .searchbtn")?.before(b);
   }
 }

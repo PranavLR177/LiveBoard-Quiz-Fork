@@ -8,25 +8,25 @@ serves that. `docs/deployment.md` has the deeper checklists; this is the order t
 The pilot build (`LIVEBOARD_PILOT=1`) is the core loop only: import a lecture or write a note, mark what matters, ask
 the marker, and get quizzed on it each morning, with the dial, folders, search, streaks, sign-in, sync across devices
 and backups. Focus, the calendar and voice, classes and live lessons, the teacher side, the folder wheel, the map and the
-dev switch are hidden (not deleted). The first screen asks only "Just me" or "Student". A **Feedback** button in the
-header opens your form. On your own device, add `?full=1` to the address to see everything; `?full=0` hides it again.
+dev switch are hidden (not deleted). The first screen asks only "Just me" or "Student", and then a one-minute marker
+tour runs on a practice note (select, place a marker, tell it what to do, find the dot, end at Recall); testers can
+skip it and replay it from Settings → Help. A **Feedback** button in the header opens the built-in feedback form. On
+your own device, add `?full=1` to the address to see everything; `?full=0` hides it again.
 
 ## Steps
 
-1. **Make the feedback form** (Google Forms is fine). Keep it short:
-   - What did you use LiveBoard for this week?
-   - What was the most useful moment? What annoyed you?
-   - Did you do the morning recall? Why or why not?
-   - How disappointed would you be if you could no longer use it? (very / somewhat / not)
-   - What do you use for notes today, and would you switch?
+1. **Feedback is built in.** The Feedback button (and Settings → Help → Send feedback) opens a short form: what they
+   used it for, the most useful moment, what annoyed them, whether they did the morning recall and why, how they'd
+   feel without LiveBoard (very / somewhat / not disappointed), what they use now, and anything else. Testers must be
+   signed in to send it. Answers land in Supabase **Table editor → `feedback`**, each with the tester's `user_id`, so
+   you can line them up with how much that person actually used the app. Nothing to set up beyond step 3.
+   (`LIVEBOARD_FEEDBACK_URL` is optional: a fallback link shown only by a copy with no server.)
 
-   Copy the form's share link; it becomes `LIVEBOARD_FEEDBACK_URL`.
-
-2. **Accounts and money** (about $25–60 a month plus a domain):
-   - **Supabase**: new project for the pilot. Pro ($25/month) is worth it while people rely on it: it doesn't pause and has backups.
+2. **Accounts and money.** The only cost you can't avoid is AI usage. Everything else has a free option:
+   - **Anthropic console** (required for AI): buy prepaid credits ($25 is plenty to start; leave auto-reload off so it can't run past that), and create a key for the pilot.
+   - **Supabase**: free works for a two-week pilot that people use daily (it only pauses after a week of no activity), but has no daily backups. Pro ($25/month, cancel after) adds backups and never pauses. Worth it if testers' notes matter to them.
    - **Vercel**: Hobby (free) is fine for an unpaid pilot.
-   - **Anthropic console**: add credit, create a key for the pilot, and set a monthly spend limit.
-   - **A domain** (about $10–15/year) and an email sending service (Resend or Postmark free tier) for sign-in emails.
+   - **Sign-in email**: Supabase's built-in email won't reach testers. Free options: Gmail's SMTP with an app password (sends from your Gmail, about 500 a day), or Resend's free tier (3,000 a month) with a domain you own (about $10–15 a year). A domain looks more trustworthy but isn't required for friends.
 
 3. **Set up Supabase** (details in the README, step 1, and `docs/deployment.md`):
    1. **SQL Editor** → paste and run `supabase/schema.sql`.
@@ -41,10 +41,10 @@ header opens your form. On your own device, add `?full=1` to the address to see 
       - `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
       - `SUPABASE_URL`, `SUPABASE_ANON_KEY` (same two values, for the server)
       - `ANTHROPIC_API_KEY`
-      - `AI_DAILY_LIMIT=40`, `AI_PER_MINUTE_LIMIT=6`, `AI_GLOBAL_DAILY_LIMIT` = number of testers × 40
-      - `LIVEBOARD_PILOT=1`, `LIVEBOARD_FEEDBACK_URL=<your form link>`, `VITE_DEV_SWITCH=0`
-   3. **Deploy**. Then **Settings → Domains** → add your domain and set the DNS records Vercel shows at your registrar.
-   4. Back in Supabase, **Authentication → URL Configuration**: Site URL = your domain; add it under Redirect URLs.
+      - `AI_DAILY_LIMIT=20`, `AI_PER_MINUTE_LIMIT=6`, `AI_GLOBAL_DAILY_LIMIT` = number of testers × 20 (a marker request costs roughly 1–2 cents, so 15 testers can't spend more than about $6 a day)
+      - `LIVEBOARD_PILOT=1`, `VITE_DEV_SWITCH=0`
+   3. **Deploy**. If you bought a domain: **Settings → Domains** → add it and set the DNS records Vercel shows at your registrar. Otherwise the free `your-project.vercel.app` address works.
+   4. Back in Supabase, **Authentication → URL Configuration**: Site URL = that address; add it under Redirect URLs.
 
 5. **Test it yourself before anyone else** (half an hour, on your phone, an iPad if you can, and a laptop):
    - Sign in on two devices with the emailed code, edit a note on one, see it on the other.
@@ -66,7 +66,7 @@ header opens your form. On your own device, add `?full=1` to the address to see 
    - Daily, glance at **Vercel → Logs** (`/api/marker` errors) and Supabase `ai_global` (AI use against the cap).
 
 9. **Collect and measure**:
-   - The form from everyone, plus a 15-minute call with 4–5 of them: watch them use it and ask what they'd miss.
+   - The `feedback` table (ask everyone to send it at the end of week 2), plus a 15-minute call with 4–5 of them: watch them use it and ask what they'd miss.
    - Counts from Supabase (**Table editor**): who signed in during week 2, markers per person, recall days per person (`recall_events`).
    - The number that matters: how many came back in week 2 without a reminder.
 

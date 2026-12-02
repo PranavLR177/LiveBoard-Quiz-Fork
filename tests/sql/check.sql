@@ -86,6 +86,33 @@ insert into public.recall_events (class_id, points) values (:'cls', 20);
 \set ON_ERROR_STOP 1
 select (select points from public.class_leaderboard(:'cls') limit 1) = 10 as lb_ok \gset
 \if :lb_ok \else \echo 'FAIL direct point insert counted' \quit \endif
+-- feedback: signed in only, known questions only, trimmed, capped, removed with the account's data
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select public.send_feedback('{"used":"  Bio lectures  ","without":"very","nonsense":"dropped","best":""}', 'pilot');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select public.send_feedback('{"other":"keep me"}', null);
+\set ON_ERROR_STOP 0
+\echo '(expected) empty feedback, and feedback without signing in, are refused:'
+select public.send_feedback('{"best":"   ","nonsense":"x"}', null);
+set request.jwt.claim.sub = '';
+select public.send_feedback('{"used":"x"}', null);
+\set ON_ERROR_STOP 1
+reset role;
+select (select answers from public.feedback where user_id = '00000000-0000-0000-0000-00000000000a') = '{"used":"Bio lectures","without":"very"}'::jsonb as fb_clean \gset
+\if :fb_clean \else \echo 'FAIL feedback keeps only known, non-empty, trimmed answers' \quit \endif
+select count(*) = 2 as fb_two from public.feedback \gset
+\if :fb_two \else \echo 'FAIL only real feedback is stored' \quit \endif
+insert into public.feedback (user_id, answers) select '00000000-0000-0000-0000-00000000000b', '{"other":"x"}' from generate_series(1, 9);
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+\set ON_ERROR_STOP 0
+\echo '(expected) ten a day is the limit:'
+select public.send_feedback('{"other":"eleventh"}', null);
+\set ON_ERROR_STOP 1
+reset role;
+select count(*) = 10 as fb_capped from public.feedback where user_id = '00000000-0000-0000-0000-00000000000b' \gset
+\if :fb_capped \else \echo 'FAIL feedback is capped per day' \quit \endif
 -- account deletion removes only the caller's data
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
@@ -96,7 +123,9 @@ select public.delete_my_data() = 1 as gen_bumped \gset
 reset role;
 select (select count(*) from public.notes where user_id = '00000000-0000-0000-0000-00000000000a') = 0
    and (select count(*) from public.notes where user_id = '00000000-0000-0000-0000-00000000000b') = 1
-   and (select count(*) from public.recall_events where user_id = '00000000-0000-0000-0000-00000000000a') = 0 as deleted_only_mine \gset
+   and (select count(*) from public.recall_events where user_id = '00000000-0000-0000-0000-00000000000a') = 0
+   and (select count(*) from public.feedback where user_id = '00000000-0000-0000-0000-00000000000a') = 0
+   and (select count(*) from public.feedback where user_id = '00000000-0000-0000-0000-00000000000b') = 10 as deleted_only_mine \gset
 \if :deleted_only_mine \else \echo 'FAIL account deletion' \quit \endif
 -- after deletion, a device still on generation 0 can't upload, and its profile write is refused
 set role authenticated;

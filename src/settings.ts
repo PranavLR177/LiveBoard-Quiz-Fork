@@ -1,4 +1,5 @@
 import { aiHealth } from "./ai";
+import { openFeedback } from "./feedback";
 import { PILOT } from "./pilot";
 import { blockedCount, course, exportAll, liveCourses, pendingCount, putCourse, putMeta, rekeyRefused, restoreBackup, state, wipeLocal } from "./store";
 import { createClass, currentUser, deleteAccountData, reuploadAfterErase, signIn, signOut, syncConfigured, verifyCode } from "./sync";
@@ -51,6 +52,9 @@ export async function openSettings(section?: string, onChanged?: () => void) {
       <div class="seg themeseg" id="sTheme" role="radiogroup" aria-label="Theme">${(["system", "light", "dark"] as const).map(t => `<button role="radio" data-theme-pick="${t}" aria-checked="${themeChoice() === t}">${t === "system" ? "Match device" : t === "light" ? "Light" : "Dark"}</button>`).join("")}</div>
       <p class="muted">Saved on this device only.</p>
     </section>
+    <section><h3>Help</h3>
+      <div class="row">${role !== "teacher" ? `<button class="btn" id="sTour">Take the marker tour</button>` : ""}<button class="btn" id="sFeedback">Send feedback</button></div>
+    </section>
     <section><h3>AI markers</h3>
       <p class="${ai.ai ? "" : "muted"}">${ai.ai ? `Connected${ai.model ? ` · ${esc(ai.model)}` : ""}.` : "Not available. Math, formatting, links and reminders still work."}</p>
     </section>
@@ -69,6 +73,8 @@ export async function openSettings(section?: string, onChanged?: () => void) {
     </section>
     <p class="muted small">LiveBoard · notes are stored on your device${syncConfigured() ? " and, when signed in, in your account" : ""}.</p>`;
   panel.querySelectorAll<HTMLButtonElement>("[data-export]").forEach(b => b.onclick = () => ($("#sExport", panel!) as HTMLButtonElement | null)?.click());
+  const tour = $("#sTour", panel); if (tour) tour.onclick = () => { closeSettings(); dispatchEvent(new Event("lb-start-tour")); };
+  $("#sFeedback", panel)!.onclick = () => { closeSettings(); openFeedback(); };
   panel.querySelectorAll<HTMLElement>("[data-theme-pick]").forEach(b => b.onclick = () => {
     setTheme(b.dataset.themePick as ThemeChoice);
     panel!.querySelectorAll("[data-theme-pick]").forEach(x => x.setAttribute("aria-checked", String(x === b)));

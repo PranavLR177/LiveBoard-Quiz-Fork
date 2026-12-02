@@ -16,6 +16,8 @@ import { mdToNoteHtml } from "./md";
 import { getRole, pickRole, roleFromAddress } from "./role";
 import { installDevSwitch } from "./devSwitch";
 import { applyPilot, PILOT } from "./pilot";
+import { openFeedback } from "./feedback";
+import { startTour, tourDone } from "./tour";
 import { classroomShowing, onClassroomLeave, openClassroom } from "./classroom/open";
 import { renderClasses } from "./home/classes";
 import { check as checkLive, startLiveNotices } from "./home/liveNotice";
@@ -222,10 +224,11 @@ async function takeClassNotes() {
 
 async function boot() {
   // Students get the notes app, teachers the presentations side; the choice is made once per device.
-  applyPilot();
+  applyPilot(openFeedback);
   if (!PILOT) { roleFromAddress(); installDevSwitch(); } // the dev switch is for development only (see src/devSwitch.ts)
   let role = getRole();
   if (PILOT && role === "teacher") role = null; // the pilot is for students and personal notes
+  const firstRun = !role;
   if (role) document.documentElement.dataset.role = role;
   else role = await pickRole();
   // In the app a teacher goes straight to the classroom page. The single-file preview carries both sides in one page,
@@ -261,6 +264,10 @@ async function boot() {
   });
   addEventListener("hashchange", route);
   route();
+  // the marker tour: once, right after the welcome, for the notes side (src/tour.ts); Settings → Help replays it
+  const tour = () => startTour({ openNote, goHome });
+  addEventListener("lb-start-tour", () => { if (location.hash) goHome(); setTimeout(tour, 350); });
+  if (firstRun && role !== "teacher" && !tourDone()) setTimeout(tour, 900);
   if (!PILOT) startLiveNotices();
   installUpdates();
   onChange(k => { if (k !== "meta") refresh(); });
